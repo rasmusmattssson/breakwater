@@ -1,0 +1,7 @@
+#!/bin/bash
+# Stands in for Blender inside tools/turn.sh: at most two at once, one when memory is short. Blender only prints that memory ran out and
+# goes on with broken pictures, so that is turned into a failure here.
+if [ -z "$BREAKWATER_BLENDER" ]; then BREAKWATER_BLENDER=1 QUEUE=blender SLOTS=${BLENDERS:-2} exec bash "$(dirname "$0")/../turn.sh" "$0" "$@"; fi
+unset QUEUE SLOTS BREAKWATER_BLENDER; log=$(mktemp); "${REAL_BLENDER:-/opt/homebrew/bin/blender}" "$@" 2>&1 | tee "$log"; s=${PIPESTATUS[0]}
+if grep -qiE "insufficient memory|out ?of ?memory" "$log"; then echo "[blender] Error: memory ran out, the pictures from this run are broken, bake again"; s=1; fi
+rm -f "$log"; exit "$s"

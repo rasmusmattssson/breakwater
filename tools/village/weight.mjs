@@ -1,0 +1,8 @@
+// What a view is made of: turns each part of the world off and tells how many triangles and draw calls go with it. AT="x,y,z,yaw" (degrees)
+//   AT="-31.8,1.6,-66.6,225" node tools/shot.mjs --port 5231 --query "auto=1&manual=1&seed=7&god=1&bots=0&village=1&only=world" --script tools/village/weight.mjs
+export default async ({ run }) => {
+  for (const at of (process.env.AT || '-31.8,1.6,-66.6,225').split(';')) console.log(at + '\n' + await run((at) => { const g = window.__game, [x, y, z, yaw] = at.split(',').map(Number), c = g.camera, i = g.renderer.info
+    const look = () => { const r = [0, 0]; for (let k = 0; k < 2; k++) { c.position.set(x, y, z); c.rotation.set(0, yaw * Math.PI / 180, 0, 'YXZ'); c.fov = 62; c.updateProjectionMatrix(); c.updateMatrixWorld(); g.world.update(1 / 60); c.position.set(x, y, z); c.rotation.set(0, yaw * Math.PI / 180, 0, 'YXZ'); c.updateMatrixWorld(); i.reset(); g.post.render(1 / 60); r[0] = Math.max(r[0], i.render.triangles); r[1] = Math.max(r[1], i.render.calls) } return r }
+    look(); const all = look(), out = []; for (const o of [...g.world.root.children, ...(g.world.root.getObjectByName('village life')?.children || [])]) { if (!o.visible) continue; const p = o.parent, i = p.children.indexOf(o); p.remove(o); const r = look(); p.add(o); p.children.splice(p.children.indexOf(o), 1); p.children.splice(i, 0, o); if (all[0] - r[0] > 8000 || all[1] - r[1] > 2) out.push([all[0] - r[0], all[1] - r[1], o.name || o.type]) }
+    out.sort((a, b) => b[0] - a[0]); return `all ${(all[0] / 1e6).toFixed(2)}M ${all[1]} | ` + out.map((o) => `${o[2]} ${(o[0] / 1e3).toFixed(0)}k ${o[1]}`).join(' | ') }, at))
+}

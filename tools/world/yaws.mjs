@@ -1,0 +1,4 @@
+// Best direction to face at every spawn: a long view, not too far from the enemy side.
+export default async ({ run }) => { console.log((await run(() => { const g = window.__game, V = g.THREE.Vector3, out = []
+  for (const t of ['blue', 'red']) for (const s of g.world.spawns[t]) { const o = s.position.clone().setY(1.64), see = (y) => { let m = 0; for (const a of [-0.24, -0.12, 0, 0.12, 0.24]) { const h = g.physics.raycast(o, new V(-Math.sin(y + a), 0, -Math.cos(y + a)), 40, 'blocksSight'); m += Math.min(26, h ? h.distance : 40) } return m / 5 }, mid = t === 'blue' ? -Math.PI / 2 : Math.PI / 2; let best = 0, by = mid
+    for (let q = -80; q <= 80; q += 5) { const y = mid + q * Math.PI / 180, v = see(y) * (1 - Math.abs(q) / 200); if (v > best) { best = v; by = y } } out.push(`${t} ${s.position.x},${s.position.z} now ${s.yaw.toFixed(2)} sees ${see(s.yaw).toFixed(1)} m, best ${by.toFixed(2)} sees ${see(by).toFixed(1)} m`) } return out })).join('\n')) }

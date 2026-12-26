@@ -1,0 +1,1 @@
+export default { key: 'cape', later: true, shapes: { parts: 'cape.glb', lite: 'cape-lite.glb' }, textures: { maps: { file: 'cape-maps.jpg', raw: true } } } // what the marksman in white wears (blender/scout_cape.py); maps: colour, shade/roughness/whose colour and relief above one another

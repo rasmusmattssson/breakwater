@@ -1,0 +1,2 @@
+// Made by blender/intro_bake.sh and intro_put.sh. The surfaces: src/intro/surfaces.js
+export default { key: 'reindeer', lazy: true, scenes: { scene: 'sleigh-deer.glb', lite: 'sleigh-deer-lite.glb' }, textures: { coatColor: { file: 'sleigh-deer-coat-color.webp', srgb: true }, coatOrm: 'sleigh-deer-coat-orm.jpg', coatNormal: 'sleigh-deer-coat-normal.jpg', tackColor: { file: 'sleigh-deer-tack-color.webp', srgb: true }, tackOrm: 'sleigh-deer-tack-orm.jpg', tackNormal: 'sleigh-deer-tack-normal.jpg', } }

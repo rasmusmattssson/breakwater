@@ -1,0 +1,2 @@
+// The soldiers' clothes (blender/soldier*.py). src/soldiers/worn.js says what is in each picture.
+export default { key: 'soldier', later: true, shapes: { parts: 'soldier.glb', lite: 'soldier-lite.glb' }, textures: { color: { file: 'soldier-color.webp', srgb: true }, orm: 'soldier-orm.webp', normal: { file: 'soldier-normal.jpg', kind: 'data' }, detail: { file: 'soldier-detail.webp', raw: true } } }

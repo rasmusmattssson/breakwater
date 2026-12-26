@@ -1,0 +1,14 @@
+// Finds the clearest way for a hand to leave a hold: tries many first stops (metres from the hold, and how far the hand has opened) and prints the best.
+//   GUN=smg HOLD=left node tools/shot.mjs --port 5214 --size 480x270 --query "only=none&auto=1&manual=1&bots=0" --script tools/hands/path.mjs
+export default async ({ run }) => console.log(await run(async ({ id, hold }) => {
+  const { Bench } = await import('/tools/hands/fit.js'), H = await import('/src/weapons/hands.js'), { buildWeaponMesh } = await import('/src/weapons/mesh.js'), { TUNE } = await import('/src/weapons/tuning.js'), V = window.__game.THREE.Vector3
+  const b = new Bench(H, buildWeaponMesh), g = b.gun(id), T = TUNE[id], h = T[hold] || T.holds[hold], side = hold === 'right' || hold === 'bolt' ? 'right' : 'left', { a } = b.arm(side), dist = b.dist(id, Object.keys(g.F).filter((x) => x !== 'shell')), R = H.POSES.relaxed, t0 = performance.now(), res = [], p = new V()
+  const mix = (A, B, u) => ({ fingers: A.fingers.map((f, i) => f.map((x, k) => x + (B.fingers[i][k] - x) * u)), thumb: A.thumb.map((x, k) => x + (B.thumb[k] - x) * u) })
+  const deep = (d, pose, u) => { p.copy(h.pos).addScaledVector(d, u); a.setPose(h.pose, pose, u); a.place(p, h.quat, p.clone().add({ x: 0, y: -0.2, z: 0.3 })); a.group.updateMatrixWorld(true); const r = b.report(side, dist); let m = r.palm, who = 'palm'; for (const f of ['index', 'middle', 'ring', 'little', 'thumb']) for (const x of r[f]) if (x < m) { m = x; who = f } return [m, who] }
+  const test = (x, y, z, open) => { const d = new V(x, y, -z), pose = mix(h.pose, R, open); let worst = 9, who = '', sum = 0; for (const u of [0.12, 0.25, 0.4, 0.55, 0.75, 1]) { const [m, w] = deep(d, pose, u); if (m < worst) { worst = m; who = w } sum += Math.min(0, m + 1.5) } res.push({ x, y, z, open, worst, who, sum }) }
+  const now = T.holds[{ right: 'gripOff', catch: 'let', slide: 'let' }[hold] || hold + 'Off']; if (now) { const d = now.pos.clone().sub(h.pos); test(d.x, d.y, -d.z, 0.9); res[0].old = true }
+  const line = (a, b, n) => Array.from({ length: n }, (_, i) => a + (b - a) * i / (n - 1)), sx = side === 'right' ? -1 : 1
+  out: for (const open of [0, 0.3, 0.6, 0.9]) for (const x of line(-0.07, 0, 6)) for (const y of line(-0.08, 0.04, 8)) for (const z of line(-0.04, 0.04, 7)) { if (Math.hypot(x, y, z) < 0.035) continue; test(x * sx, y, z, open); if (performance.now() - t0 > 45000) break out }
+  const f = (r) => `${r.old ? 'NOW ' : '    '}[${r.x.toFixed(3)}, ${r.y.toFixed(3)}, ${r.z.toFixed(3)}] open ${r.open}  worst ${r.worst.toFixed(1)} mm (${r.who}), sum ${r.sum.toFixed(1)}`
+  return [`== ${id} ${hold}: ${res.length} ways, ${((performance.now() - t0) / 1000).toFixed(0)} s`, f(res[0]), ...res.slice().sort((q, r) => r.sum - 12 * Math.hypot(r.x, r.y, r.z) - q.sum + 12 * Math.hypot(q.x, q.y, q.z)).slice(0, 4).map(f)].join('\n')
+}, { id: process.env.GUN || 'smg', hold: process.env.HOLD || 'left' }))

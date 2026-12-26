@@ -1,0 +1,35 @@
+// Flies through the whole map and finds the heaviest views: from places all over the walkable floors and from the high ones, in eight directions each.
+// Two pictures in a row per view (the mirrors take turns), the gun in the hands included. Soldiers stand where the match put them; at the heaviest
+// views all 15 are also set in front of the camera, which is worse than anything a match can show.
+//   The last lines add, at the heaviest view: every pane on the map breaking in one frame, shards and all; and Santa's sleigh flying past with its presents.
+//   node tools/shot.mjs --port 5221 --query "auto=1&manual=1&seed=7&god=1&bots=15" --script tools/world/flight.mjs      N=60 places, PART=0/2 half of them, EXTRA=1 in the blizzard with a present in the air
+export default async ({ run }) => {
+  await run((extra) => { const g = window.__game; g.step(6); g.ai.update = () => {}
+    if (extra) { const d = g.match.drops.begin({ at: 0, weaponId: 'firework' }); d.state = 'air'; d.caught = true; window.fly = (p, yaw) => { g.weather.storm = 1; d.height = 9; d.position.set(p[0] - Math.sin(yaw) * 16, p[1] + 5, p[2] - Math.cos(yaw) * 16); g.fx.update(1 / 60) } } // EXTRA=1: the blizzard at full strength and a present coming down in front of every view
+    g.fx.update(1 / 60); g.post.render(1 / 60); g.fx.update(1 / 60) // the sleigh is shown, tiny, until it has been drawn once: without this it is counted in every view
+    window.look = (p, yaw, pitch = 0) => { const c = g.camera; c.position.set(...p); c.rotation.set(pitch, yaw, 0, 'YXZ'); c.fov = 62; c.updateProjectionMatrix(); c.updateMatrixWorld(); g.viewScene.visible = true
+      window.fly?.(p, yaw); const i = g.renderer.info, r = [0, 0]; for (let k = 0; k < 2; k++) { g.world.update(1 / 60); g.soldiers?.update?.(1 / 60); c.position.set(...p); c.rotation.set(pitch, yaw, 0, 'YXZ'); c.updateMatrixWorld(); i.reset(); g.post.render(1 / 60); r[0] = Math.max(r[0], i.render.triangles); r[1] = Math.max(r[1], i.render.calls) } return r } }, !!process.env.EXTRA)
+  const N = Number(process.env.N || 60), places = await run((N) => { const g = window.__game, ns = g.nav.nodes, out = []; for (let i = 0; i < N; i++) { const n = ns[Math.floor((i + 0.5) * ns.length / N)]; out.push([n.p.x, n.p.y + 1.64, n.p.z]) } for (const l of g.world.ladders) out.push([l.top.x, l.top.y + 1.64, l.top.z]); for (const z of g.world.ziplines) out.push(z.from.clone().lerp(z.to, 0.4).toArray()); out.push([0, 9.04, 25.4], [0, 9.04, 27], [-3, 1.6, 9.4], [2.6, 1.6, 9.4], [1, 1.6, 18.2], [-10.2, 1.6, 11], [10.6, 1.6, 12.6], [-4.6, 1.6, 13.5]) /* around the big tree, the dearest thing there is */; return out }, N)
+  const [part, parts] = (process.env.PART || '0/1').split('/').map(Number), all = [] // PART=0/2 and PART=1/2 side by side: half the places each
+  for (const p of places.filter((_, i) => i % parts === part)) all.push(...(await run((p) => Array.from({ length: 8 }, (_, k) => [...look(p, k * Math.PI / 4), p.map((v) => +v.toFixed(1)).join(), k * 45]), p)))
+  const show = (r) => `${(r[0] / 1e6).toFixed(2)}M ${r[1]} at ${r[2]} yaw ${r[3]}`, T = [...all].sort((a, b) => b[0] - a[0]), C = [...all].sort((a, b) => b[1] - a[1])
+  console.log(`${all.length} views, median ${(T[T.length >> 1][0] / 1e6).toFixed(2)}M ${C[C.length >> 1][1]}`); console.log('most triangles  ' + T.slice(0, 5).map(show).join(' | ')); console.log('most calls      ' + C.slice(0, 5).map(show).join(' | '))
+  await run(() => { window.crowd = (v) => { const g = window.__game, p = v[2].split(',').map(Number), y = v[3] * Math.PI / 180, f = [-Math.sin(y), -Math.cos(y)]; let i = 0 // all 15 in front of the camera
+    for (const a of g.actors.list) if (a.isBot) { const d = 6 + i * 1.6, s = ((i % 5) - 2) * d * 0.16; a.alive = true; a.position.set(p[0] + f[0] * d - f[1] * s, p[1] - 1.64, p[2] + f[1] * d + f[0] * s); a.velocity.set(0, 0, 0); i++ }
+    look(p, y); for (let k = 0; k < 60; k++) g.soldiers?.update?.(1 / 60) // moved all at once they are drawn twice for a moment, the near and the far version: a match never does that to all of them
+    return [...look(p, y), v[2], v[3]] } })
+  const crowd = []; for (const v of [...T.slice(0, 4), ...C.slice(0, 4)]) crowd.push(await run((v) => window.crowd(v), v))
+  const W = [Math.max(...crowd.map((r) => r[0])), Math.max(...crowd.map((r) => r[1]))]; console.log('with 15 soldiers in front  ' + crowd.map(show).join(' | '))
+  const top = crowd.reduce((a, b) => (b[0] > a[0] ? b : a)), glass = await run((v) => { const g = window.__game, p = v[2].split(',').map(Number), y = v[3] * Math.PI / 180, now = () => { g.fx.update(1 / 60); return look(p, y) }; window.crowd(v) // both after the same update of the effects
+    g.combat.mendGlass(); now(); const a = now(); g.combat.breakGlass(new g.THREE.Vector3(...p), 99); const b = now(), n = g.fx.stats().shards; g.combat.mendGlass(); return [b[0] - a[0], b[1] - a[1], n] }, top)
+  // a real run of the sleigh over the ground in front of the camera, the same event as in a match; the explosions are not in it
+  const sleigh = await run((v) => { const g = window.__game, p = v[2].split(',').map(Number), y = v[3] * Math.PI / 180, V = g.THREE.Vector3, d = [-Math.sin(y), -Math.cos(y)], now = () => look(p, y); window.crowd(v)
+    for (let i = 0; i < 600; i++) g.fx.update(1 / 60); const cost = [0, 0], all = [0, 0], x = p[0] + d[0] * 18, z = p[2] + d[1] * 18, gr = g.physics.groundAt(x, z, p[1] + 2, 30)
+    g.events.emit('airstrike:incoming', { position: new V(x, gr ? gr.y : 0, z), direction: new V(d[1], 0, -d[0]), delay: 3.4, kind: 'line', count: 7, gap: 4.5, interval: 0.13, attacker: g.player.actor }); const ship = g.scene.getObjectByName('fx-sleigh'); let seen = 0
+    for (let t = 0; t < 54; t++) { for (let i = 0; i < 9; i++) g.fx.update(1 / 60); const on = !!ship?.visible, gifts = g.scene.getObjectByName('fx-presents'), too = gifts.visible, b = now(); if (!on) continue; seen++; ship.visible = gifts.visible = false; const c = now(); ship.visible = on; gifts.visible = too
+      for (const k of [0, 1]) { cost[k] = Math.max(cost[k], b[k] - c[k]); all[k] = Math.max(all[k], b[k]) } } return [...cost, seen, !!ship?.visible, ...all] }, top)
+  W[0] += Math.max(0, glass[0]); W[1] += Math.max(0, glass[1]); console.log(`every pane broken and ${glass[2]} shards in the air: ${glass[0]} triangles and ${glass[1]} calls more`)
+  const TOP = await run(() => window.__game.world.bounds.min.z < -60 ? 2.3e6 : 2e6) // with the village (?village=1) the heaviest view may weigh a little more
+  console.log(`${W[0] < TOP && W[1] < 320 ? 'PASS' : 'FAIL'} under ${TOP / 1e6} million triangles and 320 draw calls everywhere, broken glass included: ${(W[0] / 1e6).toFixed(2)}M ${W[1]}`)
+  const X = [sleigh[4] + Math.max(0, glass[0]), Math.max(sleigh[5], W[1] + sleigh[1])]; console.log(`${sleigh[2] > 5 && !sleigh[3] && X[0] < TOP && X[1] < 320 ? 'PASS' : 'FAIL'} the same with Santa's sleigh flying past the heaviest view: ${(X[0] / 1e6).toFixed(2)}M ${X[1]}, the sleigh and its presents ${sleigh[0]} triangles and ${sleigh[1]} calls${sleigh[2] > 5 ? '' : ', IT NEVER FLEW'}${sleigh[3] ? ', IT NEVER LEFT' : ''}`)
+}

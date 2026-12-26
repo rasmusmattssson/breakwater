@@ -1,0 +1,7 @@
+// The built game opened as a plain file: does it start, with the real sleigh and the film?   node tools/fx/built.mjs <dir>/index.html <scratch folder>
+import puppeteer from 'puppeteer-core'
+import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url'
+const prof = fs.mkdtempSync(process.argv[3] + '/prof-'), b = await puppeteer.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', headless: true, userDataDir: prof, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio', '--no-first-run'] })
+const p = await b.newPage(); await p.setViewport({ width: 1280, height: 720 }); p.on('console', (m) => { if (['error', 'warn', 'warning'].includes(m.type())) console.log(m.type(), m.text().slice(0, 200)) }); p.on('pageerror', (e) => console.log('CRASH', e.message)); p.on('requestfailed', (r) => console.log('request failed', r.url().slice(0, 120)))
+await p.goto(pathToFileURL(path.resolve(process.argv[2])).href + '?auto=1&bots=12&god=1'); await p.waitForFunction('window.__ready||window.__error', { timeout: 60000 }); await new Promise((r) => setTimeout(r, 12000))
+console.log(await p.evaluate(() => JSON.stringify({ error: window.__error || null, sleighModel: window.__game.fx.stats().sleigh, film: window.__game.intro.available, colliders: window.__game.world.colliders.length, state: window.__game.match.state }))); await b.close(); fs.rmSync(prof, { recursive: true, force: true })

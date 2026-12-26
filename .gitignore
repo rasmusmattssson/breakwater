@@ -1,0 +1,22 @@
+node_modules
+dist/
+dist-web/
+play/
+shots/
+.DS_Store
+__pycache__/
+*.log
+
+# working notes
+CONTRACT.md
+plan/
+
+# Blender: what the scripts make on the way, and the Poly Haven photos (see blender/README.md)
+blender/out/
+blender/photo/
+*.blend
+*.blend1
+*.npz
+
+# untouched originals of packed pictures and models
+originals/

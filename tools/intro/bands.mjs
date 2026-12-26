@@ -1,0 +1,8 @@
+// Loudness per octave in parts of the soundtrack, to see whether it is muddy or thin.   node tools/intro/bands.mjs file.wav 3-13 17-22
+import { execFileSync } from 'node:child_process'
+const [f, ...parts] = process.argv.slice(2), C = [31, 63, 125, 250, 500, 1000, 2000, 4000, 8000, 14000]
+console.log('octave'.padEnd(10), C.map((c) => String(c).padStart(6)).join(''))
+for (const p of parts) { const [a, b] = p.split('-'); const raw = execFileSync('ffmpeg', ['-nostdin', '-loglevel', 'error', '-ss', a, '-to', b, '-i', f, '-ac', '1', '-ar', '32768', '-f', 'f32le', '-'], { maxBuffer: 1e9 }), x = new Float32Array(raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length)), N = 4096, e = new Float64Array(C.length)
+  for (let o = 0; o + N < x.length; o += N) { const re = new Float64Array(N), im = new Float64Array(N); for (let i = 0; i < N; i++) re[i] = x[o + i] * (0.5 - 0.5 * Math.cos(6.28319 * i / N)); for (let i = 1, j = 0; i < N; i++) { let k = N >> 1; for (; j & k; k >>= 1) j ^= k; j ^= k; if (i < j) { const t = re[i]; re[i] = re[j]; re[j] = t } } for (let s = 2; s <= N; s <<= 1) for (let i = 0; i < N; i += s) for (let k = 0; k < s / 2; k++) { const w = -6.283185 * k / s, c = Math.cos(w), d = Math.sin(w), q = i + k + s / 2, r = re[q] * c - im[q] * d, m = re[q] * d + im[q] * c; re[q] = re[i + k] - r; im[q] = im[i + k] - m; re[i + k] += r; im[i + k] += m }
+    for (let i = 2; i < N / 2; i++) { const h = i * 8; let b2 = C.length - 1; for (let j = 0; j < C.length; j++) if (h < C[j] * 1.414) { b2 = j; break } e[b2] += re[i] ** 2 + im[i] ** 2 } }
+  const sum = e.reduce((s, v) => s + v, 0); console.log(p.padEnd(10), [...e].map((v) => (10 * Math.log10(v / sum + 1e-9)).toFixed(0).padStart(6)).join('')) }

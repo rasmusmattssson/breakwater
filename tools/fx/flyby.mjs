@@ -1,0 +1,8 @@
+// The sleigh inside the real airstrike: five moments of the flight, camera follows it like a player looking up. Pictures: shots/xmas/strike/<n>.png. Query: auto=1&manual=1&god=1&bots=6
+export default async ({ page, run, step }) => {
+  await step(1); for (let i = 0; i < 40; i++) { if (await run(() => { const o = window.__game.scene.getObjectByName('fx-sleigh'); return !!o })) break; await new Promise((r) => setTimeout(r, 500)) }
+  console.log(JSON.stringify(await run(() => { const g = window.__game, V = g.THREE.Vector3; g.uiRoot.style.display = 'none'; g.ai.update = () => {}; g.viewScene.visible = false
+    let meshes = 0, tris = 0; g.scene.getObjectByName('fx-sleigh').traverse((o) => { if (o.isMesh) { meshes++; tris += (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1) } })
+    g.actors.spawn(g.player.actor, { position: new V(-14, 0, 16), yaw: -1.2 }); g.events.emit('airstrike:incoming', { position: new V(0, 0, 15), direction: new V(1, 0, 0), delay: 3.4, kind: 'line', count: 7, gap: 4.5, interval: 0.13 }); return { meshes, tris: Math.round(tris) } })))
+  let n = 0; for (const t of [1.6, .5, .4, .4, .5]) { await step(t); console.log(JSON.stringify(await run(() => { const g = window.__game, o = g.scene.getObjectByName('fx-sleigh'), c = g.camera, p = o.getWorldPosition(new g.THREE.Vector3()); const fov = c.fov; c.lookAt(p); const d = c.position.distanceTo(p); c.fov = Math.min(60, Math.max(14, 2 * Math.atan(5 / d) * 57.3)); c.updateProjectionMatrix(); c.updateMatrixWorld(true); g.post.render(1 / 60); c.fov = fov; return { at: p.toArray().map((v) => +v.toFixed(1)), metres: +d.toFixed(1), scale: +o.scale.x.toFixed(2) } }))); await page.screenshot({ path: `shots/xmas/strike/${n++}.png` }) }
+}

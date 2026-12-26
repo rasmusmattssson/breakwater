@@ -1,0 +1,13 @@
+// Files for listening to the parts by themselves, straight from the synthesiser:  node tools/xmas/sound-dry.mjs
+//   snow-steps.wav     seven walking steps, seven running steps, three landings, two slides, three falls, puffs of bullets in snow
+//   santa-laugh.wav    the "ho ho ho" alone, twice;  santa-horn.wav  the ship's horn that can take its place (SANTA in library.js)
+//   interface.wav      hover, click, hit, headshot, kill, streak, countdown 3 2 1, medal, star ours and theirs
+import { render } from '../../src/audio/library.js'
+import * as Z from '../../src/audio/sleigh.js'
+import { kit, wav } from './sound-lib.mjs'
+const SR = 48000, line = (list, boost = 1) => { const total = list.reduce((m, [, , t]) => Math.max(m, t), 0) + 3.5, out = [new Float32Array(total * SR), new Float32Array(total * SR)]; for (const [name, v, t] of list) { const s = render(name, v), k = s.rate / SR; for (const c of [0, 1]) { const x = s.ch[c] || s.ch[0]; for (let i = 0; i < x.length / k - 1; i++) { const p = i * k, j = Math.floor(p), o = Math.round(t * SR) + i; if (o < out[c].length) out[c][o] += (x[j] + (x[Math.min(x.length - 1, j + 1)] - x[j]) * (p - j)) * s.gain * boost } } } let pk = 0; for (const x of out) for (const y of x) pk = Math.max(pk, Math.abs(y)); return [out, pk] }
+const save = (name, list, boost) => { const [out, pk] = line(list, boost); if (pk > 0.98) for (const x of out) for (let i = 0; i < x.length; i++) x[i] *= 0.98 / pk; wav(name, out, SR); console.log(name, `${(out[0].length / SR).toFixed(1)} s, peak ${Math.min(pk, 0.98).toFixed(2)}`) }
+const N = (n) => Array.from({ length: n }, (_, i) => i)
+save('snow-steps', [...N(7).map((i) => ['step.snow', i, 0.2 + i * 0.52]), ...N(7).map((i) => ['step.snow.run', i, 4.4 + i * 0.33]), ...N(3).map((i) => ['land.snow', i, 7.3 + i * 0.9]), ...N(2).map((i) => ['slide.snow', i, 10.4 + i * 1.5]), ...N(3).map((i) => ['bodyfall.snow', i, 13.6 + i]), ...N(4).map((i) => ['hit.snow', i, 17 + i * 0.4])], 2.2)
+save('interface', [...N(4).map((i) => ['ui.hover', i, 0.2 + i * 0.2]), ['ui.click', 0, 1.2], ['hitmarker', 0, 1.9], ['hitmarker', 1, 2.1], ['headshot', 0, 2.8], ['kill', 0, 3.6], ['streak', 0, 5], ['countdown', 0, 7.4], ['countdown', 0, 8.4], ['countdown.last', 0, 9.4], ['medal', 0, 11], ['star.good', 0, 12], ['star.bad', 0, 15.2]], 1.6)
+for (const [name, f] of [['santa-laugh', Z.laugh], ['santa-horn', Z.hornCall]]) { const [d, k] = kit(32000, 5), x = f(d, k); d.norm(x, 0.8); const y = Array.isArray(x) ? x[0] : x, two = new Float32Array(y.length * 2 + 16000); two.set(y); two.set(y, y.length + 16000); wav(name, [two, two], 32000); console.log(name, `${(two.length / 32000).toFixed(1)} s`) }

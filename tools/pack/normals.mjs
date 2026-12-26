@@ -1,0 +1,11 @@
+// Squeezed bump pictures (normal maps) with two channels need another shader than those with three. Is every one drawn with the shader made for it? In the film from its first moment on, and in a match.
+//   node tools/shot.mjs --port 5230 --size 1280x720 --query "manual=1&intro=0" --script tools/pack/normals.mjs
+export default async ({ run }) => {
+  await run(() => { window.__look = () => { const g = window.__game, gl = g.renderer.getContext(), P = g.renderer.properties, bad = new Set(); let n = 0; for (const s of [g.scene, g.viewScene]) s.traverse((o) => { for (const m of [o.material].flat()) { const pr = m?.normalMap && P.get(m).currentProgram; if (!pr) continue; n++; const two = [36285, 1030, 33319].includes(m.normalMap.format), asks = /#define USE_PACKED_NORMALMAP/.test(gl.getShaderSource(pr.fragmentShader) || ''); if (two !== asks) bad.add(m.name || m.normalMap.userData.name || m.type) } }); return [n, [...bad]] } })
+  const say = (what, [n, bad]) => console.log(bad.length || !n ? 'FAIL' : 'PASS', what, `${n} surfaces`, bad.length ? 'wrong: ' + bad.join(', ') : '')
+  await run(async () => { const g = window.__game; g.input.virtual = true; await g.intro.prepare(); g.intro.play(); await new Promise((r) => setTimeout(r, 50)); window.__f = g.intro.film })
+  for (const t of [3, 9, 16, 30]) { await run(async (t) => { const f = window.__f; f.seek(t); window.__game.step(1 / 60, 1 / 60); await new Promise((r) => setTimeout(r, 1500)); window.__game.step(1 / 60, 1 / 60) }, t); say(`film, second ${t}:`, await run(() => window.__look())) }
+  // whether the shader or the picture comes first in the film is chance, so the film's pictures must never be of the kind with two channels
+  const two = await run(async () => { const { MODELS } = await import('/src/shared/models.js'), out = []; for (const k of ['sleighFilm', 'reindeer', 'santa', 'sleigh', 'filmGate', 'filmGifts', 'filmSnow']) for (const [n, t] of Object.entries(MODELS[k] || {})) if (t?.isTexture && t.userData.kind === 'normal') out.push(k + '.' + n); return out }); console.log(two.length ? 'FAIL' : 'PASS', 'no picture of the film has two channels', two.join(', '))
+  await run(() => { const g = window.__game; g.intro.skip(); g.step(0.2, 1 / 30); g.match.start({}); g.step(6, 1 / 30) }); say('match:', await run(() => window.__look()))
+}

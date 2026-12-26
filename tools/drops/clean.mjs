@@ -1,0 +1,25 @@
+// A present in every stage while the match starts over, ends or goes back to the menu: nothing may be left behind. And presents by the clock of a real match, never together with Santa's sleigh or the blizzard.
+//   node tools/shot.mjs --port 5226 --query "auto=1&manual=1&seed=7&god=1" --script tools/drops/clean.mjs      MODE=hold
+export default async ({ run, step, page }) => {
+  let bad = 0; const ok = (n, v, x = '') => { if (!v) bad++; console.log(`${v ? 'PASS' : 'FAIL'} ${n} ${x}`) }
+  await run((mode) => { const g = window.__game; g.match.start(mode ? { mode } : {}) }, process.env.MODE)
+  const s = () => run(() => { const g = window.__game, m = document.querySelector('.mark.gift'), seen = {}; g.scene.traverse((o) => { if (o.name === 'fx-chute' || o.name === 'fx-present') { let v = true; for (let q = o; q; q = q.parent) v &&= q.visible; seen[o.name] = v } }); return { live: g.match.drops.live?.state || null, mark: !!m && m.getClientRects().length > 0 && !m.closest('.off'), seen: [seen['fx-chute'], seen['fx-present']], state: g.match.state } })
+  const at = async (sec) => { await run((sec) => { const g = window.__game; g.match.drops.stop(); const d = g.match.drops.begin({ at: 4, weaponId: 'firework' }); d.startAt -= sec; d.chuteAt -= sec; d.landAt -= sec }, sec); await step(0.6) }
+  for (const [name, sec] of [['announced', 0], ['in the air', 10], ['on the ground', 18]]) {
+    await at(sec); let q = await s(); const before = [q.live, q.mark, q.seen], shown = q.live && q.mark && (sec < 5 || q.seen.every((v) => v === true)); await run((mode) => window.__game.match.start(mode ? { mode } : {}), process.env.MODE); await step(0.4); q = await s(); ok(`a new match while one is ${name}`, shown && !q.live && !q.mark && q.seen.every((v) => v === false), JSON.stringify(['before', ...before, 'after', q.live, q.mark, q.seen]))
+    await at(sec); await run(() => { window.__game.match.timeLeft = 0.01 }); await step(0.8); q = await s(); ok(`the end of the match while one is ${name}`, q.state === 'ended' && !q.live && !q.mark, JSON.stringify([q.state, q.live, q.mark, q.seen]))
+    await run((mode) => window.__game.match.start(mode ? { mode } : {}), process.env.MODE); await step(0.4); await at(sec); await run(() => window.__game.match.toMenu()); await step(0.4); q = await s(); ok(`back to the menu while one is ${name}`, q.state === 'menu' && !q.live && !q.mark && q.seen.every((v) => v === false), JSON.stringify([q.live, q.mark, q.seen])); await run((mode) => window.__game.match.start(mode ? { mode } : {}), process.env.MODE); await step(0.3)
+  }
+  // Santa's sleigh waits for a present in the air, and a present waits for the sleigh
+  const ask = async () => { await run(() => { window.__game.match.streaks[1].ready = true; window.__game.match.targeting = null }); await page.keyboard.press('Digit4', { delay: 30 }); await step(0.2); return run(() => { const m = window.__game.match, t = !!m.targeting; m.targeting = null; return t }) }
+  await at(10); let t = await ask(); ok('the sleigh cannot be called while a present is in the air', !t); await at(18); t = await ask(); ok('it can when the present lies on the ground', t); await run(() => window.__game.match.drops.stop())
+  await run((mode) => { const g = window.__game, m = g.match; m.start(mode ? { mode } : {}); window.__line = 0; g.events.on('airstrike:incoming', (e) => { if (e.kind === 'line') window.__line = g.time.now }) }, process.env.MODE); await step(0.5)
+  await run(() => { window.__game.match.streaks[1].ready = true }); await page.keyboard.press('Digit4', { delay: 30 }); await step(0.3); await page.keyboard.down('AltLeft'); await step(0.1); await page.keyboard.up('AltLeft'); await step(0.1)
+  await run(() => { const m = window.__game.match; m.timeLeft = m.timeLimit * 0.84 }); let first = 0, called = await run(() => window.__line); for (let i = 0; i < 30 && !first; i++) { await step(0.5); first = await run(() => (window.__game.match.drops.live ? window.__game.time.now : 0)) }
+  ok('a present that is due waits until the sleigh has gone', called > 0 && first - called > 6 && first - called < 14, called ? `${(first - called).toFixed(1)} s after the call` : 'the sleigh did not come')
+  // a whole match at speed: who gets them, and nothing at the same time
+  await run((mode) => { const g = window.__game, L = (window.__n = { came: 0, got: { blue: 0, red: 0 }, clash: [], sky: 0 }); g.match.start(mode ? { mode } : {}); g.match.scoreLimit = 1e6; g.events.on('drop:coming', () => { L.came++; if (g.match.storm.busy) L.clash.push('storm') }); g.events.on('drop:taken', ({ actor }) => L.got[actor.team]++); L.sky = 0 }, process.env.MODE)
+  for (let i = 0; i < 60; i++) { await step(5); if ((await s()).state !== 'playing') break; await run(() => { window.__game.match.timeLeft -= 5 }) }
+  const n = await run(() => window.__n); ok('presents came by themselves, and were taken', n.came >= 1 && n.got.blue + n.got.red >= 1, JSON.stringify(n)); ok('never together with the blizzard', !n.clash.length)
+  console.log(bad ? `FAIL ${bad}` : 'PASS all'); if (bad) process.exitCode = 1
+}

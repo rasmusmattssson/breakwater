@@ -1,0 +1,2 @@
+// Made by blender/intro_bake.sh and intro_put.sh. The surfaces: src/intro/surfaces.js
+export default { key: 'sleighFilm', lazy: true, scenes: { scene: 'sleigh-film.glb', lite: 'sleigh-lite.glb' }, textures: { hullColor: { file: 'sleigh-film-hull-color.webp', srgb: true }, hullOrm: 'sleigh-film-hull-orm.jpg', hullNormal: 'sleigh-film-hull-normal.jpg', fitColor: { file: 'sleigh-film-fit-color.webp', srgb: true }, fitOrm: 'sleigh-film-fit-orm.jpg', fitNormal: 'sleigh-film-fit-normal.jpg', } }

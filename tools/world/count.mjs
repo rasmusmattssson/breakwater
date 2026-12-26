@@ -1,0 +1,2 @@
+// Which decorations cost the most triangles: node tools/shot.mjs --port 5211 --query "only=world&auto=1&manual=1&bots=0&count=1" --script tools/world/count.mjs
+export default async ({ page }) => { const c = await page.evaluate(() => window.__count); let sum = 0; for (const [k, [n, t]] of Object.entries(c).sort((a, b) => b[1][1] - a[1][1])) { sum += t; console.log(k.padEnd(12), String(n).padStart(4), 'x', Math.round(t), 'triangles') } console.log('all together', Math.round(sum)) }

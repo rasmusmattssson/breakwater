@@ -1,0 +1,1 @@
+export default { key: 'head', later: true, shapes: { full: 'head.glb', lite: 'head-lite.glb' }, textures: { color: { file: 'head-color.jpg', srgb: true }, normal: { file: 'head-normal.jpg', kind: 'data' }, hair: 'head-hair.jpg' } }

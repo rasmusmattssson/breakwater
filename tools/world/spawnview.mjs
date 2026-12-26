@@ -1,0 +1,2 @@
+// What you see right after spawning at four of the spawns, with every module.
+export default async ({ page, run, step }) => { const list = [['blue', 1], ['blue', 5], ['red', 3], ['red', 6]]; for (let i = 0; i < 4; i++) { await run(([t, k]) => { const g = window.__game, s = g.world.spawns[t][k]; g.actors.spawn(g.player.actor, { position: s.position.clone(), yaw: s.yaw }) }, list[i]); await step(0.5); await page.screenshot({ path: `shots/world/sp${i}.png` }) } }

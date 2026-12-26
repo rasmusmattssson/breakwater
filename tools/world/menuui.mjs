@@ -1,0 +1,2 @@
+// The menu as the player sees it, title and panel over the first, second and third camera move.
+export default async ({ page, run }) => { for (const t of [2, 14, 27]) { await run((t) => { const g = window.__game; g.step(1 / 60); g.world.menuCamera(t, g.camera); g.camera.updateMatrixWorld(); g.world.update(1 / 60); g.viewScene.visible = false; g.post.render(1 / 60) }, t); await page.screenshot({ path: `shots/world/menuui${t}.png` }) } }
