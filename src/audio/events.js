@@ -6,6 +6,7 @@ import { wireClimbing } from './climbing.js'
 import { wireCrawl } from './crawl.js'
 import { wireShipGuns } from './shipguns.js'
 import { wireHold } from './hold.js'
+import { wireNight } from './night.js'
 import { wireGlass } from './glass.js'
 import { wireLaunchers } from './launchers.js'
 import { wireNutcracker } from './nutcracker.js'
@@ -138,7 +139,7 @@ export function createWiring(ctx) {
   const wooden = wireNutcracker(ctx, on, { desk: () => M, shift, at, ear, air, wall, SOUND })
   const flying = wireLaunchers(ctx, on, { desk: () => M, shift, at, ear, air, wall, SOUND }), weather = wireWeather(ctx, on, { desk: () => M, shift, at, ear, air, wall, SOUND })
   wireVillage(ctx, on, { desk: () => M, at, ear, wall, SOUND })
-  const holding = wireHold(ctx, on, { desk: () => M }); wireShipGuns(ctx, on, { desk: () => M, shift, at, ear, wall, air, SOUND, duck: (k) => { duck = Math.min(1.6, duck + k) } })
+  const holding = wireHold(ctx, on, { desk: () => M }), nightly = wireNight(ctx, on, { desk: () => M }); wireShipGuns(ctx, on, { desk: () => M, shift, at, ear, wall, air, SOUND, duck: (k) => { duck = Math.min(1.6, duck + k) } })
 
   // ---- knife and grenades ----
   const swing = (actor) => { if (actor.isPlayer) swungAt = ctx.time.now; body(actor, 'knife', 1, 4) }
@@ -221,12 +222,13 @@ export function createWiring(ctx) {
     if (state === 'menu' && !filming && rest <= 0) { if (!theme && (theme = M.loop('theme', M.bus.music, { from: 0 }))) theme.level(1, 2.4) } else if (theme) { theme.stop(filming ? 0.4 : 1.4); theme = null }
     // the last minute, or either side within five kills of the end
     const t = m?.timeLeft ?? 1e9, limit = m?.scoreLimit ?? 1e9, need = m?.scores ? limit - Math.max(m.scores.blue || 0, m.scores.red || 0) : 1e9, late = t <= 60, last = m?.lastPoints ?? 5, close = limit > 10 && need <= last // in Hold the points come faster: the match says how many are the last ones
-    if (state === 'playing' && !filming && (late || close) && t > 0) {
+    const fever = m?.night?.heat || 0 // The Long Night: while the King stands, more the weaker he gets
+    if (state === 'playing' && !filming && (late || close || fever) && t > 0) {
       if (!rush && LAYERS.every((n) => M.sounds.has(`rush.${n}`))) {                   // all five start on the same sample; when the clock decides, the round ends exactly with the match
         const at0 = now + 0.08, from = late ? (((ROUND - (t - 0.08)) % ROUND) + ROUND) % ROUND : 0; rush = { at: at0 - from, bar: -1, gain: -1, layers: LAYERS.map((n) => M.loop(`rush.${n}`, M.bus.score, { from, at: at0 })) }; M.bus.score.gain.cancelScheduledValues(0); M.bus.score.gain.setValueAtTime(0, now)
       }
       if (rush) {
-        const bar = Math.floor((now + 0.05 - rush.at) / RUSH.bar), heat = Math.min(1, Math.max(late ? (60 - t) / 52 : 0, close ? (last - need) / last + 0.12 : 0))
+        const bar = Math.floor((now + 0.05 - rush.at) / RUSH.bar), heat = fever || Math.min(1, Math.max(late ? (60 - t) / 52 : 0, close ? (last - need) / last + 0.12 : 0))
         if (bar !== rush.bar) { rush.bar = bar; const [bells, strings, calm, high, wild] = rush.layers, k = rush.bar < 0 ? 0.05 : 0.7; bells.level(0.8 + 0.2 * heat, k); calm.level(1 - 0.25 * smooth(0.5, 0.7, heat), k); strings.level(0.35 + 0.65 * smooth(0.02, 0.4, heat), k); high.level(smooth(0.22, 0.42, heat), k); wild.level(smooth(0.42, 0.62, heat) * (0.72 + 0.28 * heat), k) }
         tuck = Math.max(0, tuck - dt * 1.2); const g = (1 - 0.5 * Math.min(1, duck)) * (1 - 0.5 * Math.min(1, tuck * 1.6)); if (Math.abs(g - rush.gain) > 0.02) { M.bus.score.gain.setTargetAtTime(g, now, rush.gain < 0 || now - rush.at0 < 2 ? 0.7 : 0.06); if (rush.gain < 0) rush.at0 = now; rush.gain = g }
       }
@@ -253,7 +255,7 @@ export function createWiring(ctx) {
     wind?.level(bed * (covered ? 0.45 : 1) * (1 + clamp((ear.y - 3) / 14, 0, 0.7)), 0.5); hum?.level(bed, 0.8)
     if (water) { water.level(bed * (covered ? 0.8 : 1), 0.5); p.copy(ear); toWater(p); const P = water.pan; if (Math.abs(p.x - ear.x) + Math.abs(p.z - ear.z) < 0.5) p.z += 0.5; P.positionX.value = p.x; P.positionY.value = Math.min(p.y, ear.y - 0.4); P.positionZ.value = p.z }
     for (const n in thrown) { const t = thrown[n]; if ((t[0] -= dt) < 0) { t[0] = rnd(t[1], t[2]); if (quietT <= 0 && !(MUSICAL[n] && (theme || rush || rest > 0 || inFilm()))) ambient(n) } }
-    climbing.update(slow); holding.update(); flying.update(); wooden.update(); weather.update(dt, { bed, covered })
+    climbing.update(slow); holding.update(); nightly.update(); flying.update(); wooden.update(); weather.update(dt, { bed, covered })
     // your own body: blood in the ears, a heart that will not slow down
     const life = a.alive ? a.health / a.maxHealth : 1, weak = a.alive && state === 'playing' ? smooth(0.42, 0.08, life) : 0; deaf = Math.max(0, deaf - dt / 2.6)
     if (weak > 0.05 && (beat -= dt) <= 0) { beat = 1.02 - 0.38 * weak; M.order('heartbeat', 'body', 6).gain = 0.35 + 0.65 * weak; M.play() } else if (weak <= 0.05) beat = 0

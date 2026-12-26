@@ -1,5 +1,5 @@
 import { WEAPONS } from '../shared/weaponData.js'
-import { DIFFICULTIES, MODES } from '../match/index.js'
+import { DIFFICULTIES, MODES, OFFERED } from '../match/index.js'
 import { h, setText, setOn, show, bar, clamp } from './dom.js'
 import { weaponIcon, icon, bow } from './icons.js'
 import { lettering, garland, snowCap } from './draw.js'
@@ -12,7 +12,7 @@ import { createMix, createMixPage, partsText } from './loadout.js'
 const CONTROLS = [
   ['W A S D', 'Move'], ['Trackpad  Mouse', 'Look around'], ['F  Left Option  Click', 'Fire'], ['E  Right click', 'Aim (tap E to stay aimed)'],
   ['Shift', 'Sprint'], ['Space', 'Jump'], ['C  Ctrl', 'Crouch, or slide from a sprint'], ['Z', 'Lie down and crawl, or get up'], ['R', 'Reload'],
-  ['Q  1  2  Wheel', 'Swap weapon'], ['G', 'Throw a grenade'], ['V', 'Knife'], ["X", "Zipline, or the ship's guns"], ['F', 'Respawn sooner, when you are down'], ['Tab', 'Scoreboard'], ['Esc', 'Pause'],
+  ['Q  1  2  Wheel', 'Swap weapon'], ['G', 'Throw a grenade'], ['V', 'Knife'], ["X", "Zipline, ship's guns, help a friend up"], ['F', 'Respawn sooner, when you are down'], ['Tab', 'Scoreboard'], ['Esc', 'Pause'],
 ]
 const GIFTS = { uav: 'Shows every enemy on the map for 15 seconds.', airstrike: 'You pick a line on the map. Presents fall on it and explode.', broadside: 'The ship shoots six giant glass baubles at the enemy.' }
 
@@ -72,10 +72,11 @@ export function createMenus(ctx, root, deco, { choice, onPlay, onFilm, onResume,
   const pages = {}, page = (id, name, hidden) => { const e = h(panel, `page ${id} off`, `<h2>${name}</h2>`), b = hidden ? null : h(nav, '', icon('star') + name, 'button'); if (b) b.onclick = () => open(id); pages[id] = { e, b }; return e }
   const pm = page('match', 'Match')
   const about = h(pm, 'later')
-  seg(pm, 'Mode', Object.values(MODES).map((o) => [o.id, `${o.name}<small>${MODE[o.id].small}</small>`]), () => choice.mode, (v) => { choice.mode = v; onSettings(true) }, (v) => MODE[v].note)
+  seg(pm, 'Mode', OFFERED.map((id) => MODES[id]).map((o) => [o.id, `${o.name}<small>${MODE[o.id].small}</small>`]), () => choice.mode, (v) => { choice.mode = v; onSettings(true) }, (v) => MODE[v].note)
   seg(pm, 'Enemies', Object.entries(DIFFICULTIES).map(([k, d]) => [k, `${d.name}<small>${d.level}</small>`]), () => choice.difficulty, (v) => { choice.difficulty = v; onSettings(true) }, (v) => HINTS[v])
   // each mode keeps limits of its own; only those of the chosen one are shown
   for (const o of Object.values(MODES)) {
+    if (!o.limits.length) continue // the Long Night ends when it ends
     const l = choice.limits[o.id], rows = [
       seg(pm, 'Score limit', o.limits.map((n) => [n, `${n}`]), () => l.scoreLimit, (v) => { l.scoreLimit = v; onSettings(true) }),
       seg(pm, 'Time limit', o.times.map((n) => [n, `${n / 60} min`]), () => l.timeLimit, (v) => { l.timeLimit = v; onSettings(true) })]
@@ -140,7 +141,7 @@ export function createMenus(ctx, root, deco, { choice, onPlay, onFilm, onResume,
   const first = () => (mode === 'menu' ? 'match' : 'class')
   function open(id) { tab = id; for (const k in pages) { show(pages[k].e, k === id); if (pages[k].b) setOn(pages[k].b, 'on', k === (id === 'mix' ? 'class' : id)) } sync(); if (document.activeElement !== shell && !document.activeElement?.offsetParent) shell.focus({ preventScroll: true }) } // the button that was pressed may be gone now
   function sync() {
-    for (const f of refresh) f()
+    for (const f of refresh) f(); if (mode === 'menu') setText(sub, SUB[choice.mode] || SUB.hold)
     const l = match.nextLoadout ?? ctx.loadout, yours = mix.used, now = yours ? '' : l.primary, m = mix.mix
     for (const [c, e] of cards) { setOn(e, 'on', c.id === now); e.setAttribute('aria-pressed', c.id === now) }
     const c = match.classes?.find((x) => x.id === now)
@@ -158,7 +159,7 @@ export function createMenus(ctx, root, deco, { choice, onPlay, onFilm, onResume,
       mode = m
       setOn(shell, 'pause', m === 'pause'); show(shell, true); show(pages.match.b, m === 'menu'); show(quit, m === 'pause'); show(film, m === 'menu' && !!ctx.intro?.available)
       setText(titleT, m === 'menu' ? TITLE : 'Paused'); if (m === 'pause') paused.show(); setText(goT, m === 'menu' ? 'Play' : 'Resume')
-      setText(sub, m === 'menu' ? SUB : PAUSED)
+      setText(sub, m === 'menu' ? SUB[choice.mode] || SUB.hold : PAUSED)
       sure = 0; setText(quit, 'Quit match'); open(first()); shell.focus({ preventScroll: true })
     },
     close() { show(shell, false) },

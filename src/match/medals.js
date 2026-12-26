@@ -18,6 +18,8 @@ export const MEDALS = {
   guard: { name: 'Night Watch', text: 'You defended a place', points: 50 },
   clear: { name: 'Chimney Sweep', text: 'You cleared an enemy place', points: 50 },
   all: { name: 'Three Kings', text: 'Your team holds all three', points: 100 },
+  // The Long Night only
+  help: { name: 'Helping Hand', text: 'You got a friend back up', points: 100 },
 }
 const CHAIN = 4                 // seconds between kills that still count as one chain
 const ENDER = 3                 // the victim's streak that is worth ending

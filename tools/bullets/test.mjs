@@ -183,7 +183,7 @@ export default async ({ run, step }) => {
     for (let i = 0; i < 240; i++) { B.position.set(-11.4, 0, -6.4); B.velocity.set(0, 0, 0); A.alive = true; A.health = A.maxHealth = 1e6; A.protectedUntil = 0; A.spawnedAt = -99; A.position.set(-11.8, 1.44, -1.53); A.velocity.set(0, 0, 0); g.step(1 / 60, 1 / 60) }
     shots = T.heard.shot.filter((e) => e.shooter === B).length; hurt = T.heard.damage.filter((e) => e.victim === A && e.attacker === B).length
     T.ok('a bot under the stairs sees and hits somebody on them', shots > 2 && hurt > 0, `${shots} shots, ${hurt} hits in 4 s`); g.ai.update = () => {}; T.away(); g.combat.mendGlass()
-    const s = g.fx.stats(); T.ok('the effects stay within their pools', s.decals <= 280 && s.shards <= 340, JSON.stringify({ decals: s.decals, shards: s.shards }))
+    const s = g.fx.stats(); T.ok('the effects stay within their pools', s.decals <= 300 && /* 280 bullet marks and 20 scorches */ s.shards <= 340, JSON.stringify({ decals: s.decals, shards: s.shards }))
     return T.take()
   }))
   // ---- a real pause leaves the holes, a real new match mends them, in both modes

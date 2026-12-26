@@ -27,7 +27,7 @@ export function createStorm(ctx, m) {
     else for (const t in stars) if (stars[t] > 0) { U[t] = Math.max(now, U[t]) + stars[t]; stars[t] = 0; if (t === ctx.player.actor.team) m.announce('The Guiding Star is back', 'good') }
   }
   function update() {
-    if (state === 'clear') { if (!off && !done && m.state === 'playing' && m.progress >= at && !m.drops?.live) begin(); return }
+    if (state === 'clear') { if (!off && !done && !m.night && m.state === 'playing' && m.progress >= at && !m.drops?.live) begin(); return }
     if (state === 'over') return
     const t = ctx.time.now - t0, { rise, full, fall } = STORM
     if (t < rise) W.storm = ease(t / rise); else if (t < rise + full) { W.storm = 1; if (state === 'coming') { state = 'full'; events.emit('storm:full', { until: t0 + rise + full }) } }

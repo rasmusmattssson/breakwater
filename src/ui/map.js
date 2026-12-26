@@ -137,6 +137,16 @@ export function createMap(ctx) {
     const left = d.landAt - now; g.beginPath(); g.arc(x, y, left > 0 ? r * (1.5 + 2.2 * clamp(left / 17)) : r * (1.5 + (now * 0.8 % 1) * 1.1), 0, 6.2832); g.globalAlpha = left > 0 ? 0.9 : 1 - (now * 0.8 % 1); g.strokeStyle = GOLD; g.lineWidth = r * 0.2; g.stroke(); g.globalAlpha = 1
     gift(g, x, y, out ? r * 0.78 : r, GOLD)
   }
+  /** The Long Night: red wedges on the rim where they come from, and whoever of us is down. */
+  const COMING = { west: [-1, 0], east: [1, 0], woods: [0, -0.8], village: [0, -1], ship: [0, 1] }
+  function drawNight(g, X, Y, S, pad) {
+    const n = ctx.match.night; if (!n) return; const c = Math.cos(player.yaw), s = Math.sin(player.yaw), beat = 0.6 + 0.4 * Math.sin(ctx.time.now * 7)
+    for (const k of n.state === 'calm' || n.since < 9 ? n.sides : n.round && ctx.time.now - n.round.at < 9 ? [n.round.side] : []) {
+      const [wx, wz] = COMING[k], x = wx * c - wz * s, y = wx * s + wz * c, t = (S / 2 - S * 0.02) / Math.max(Math.abs(x), Math.abs(y)); g.save(); g.translate(S / 2 + x * t, S / 2 + y * t); g.rotate(Math.atan2(y, x)); g.globalAlpha = beat
+      g.beginPath(); g.moveTo(-S * 0.105, 0); g.lineTo(0, -S * 0.1); g.lineTo(0, S * 0.1); g.closePath(); g.fillStyle = RED; g.fill(); g.lineWidth = dpr * 1.2; g.strokeStyle = 'rgba(5,11,26,.9)'; g.stroke(); g.restore()
+    }
+    for (const [a] of n.downs) { if (a === player) continue; const x = clamp(X(a.position.x, a.position.z), pad, S - pad), y = clamp(Y(a.position.x, a.position.z), pad, S - pad), q = S * 0.042; g.fillStyle = RED; g.strokeStyle = WHITE; g.lineWidth = dpr * 1.6; g.beginPath(); g.arc(x, y, q * (0.85 + 0.25 * beat), 0, 6.2832); g.fill(); g.stroke(); g.fillStyle = WHITE; g.fillRect(x - q * 0.5, y - q * 0.15, q, q * 0.3); g.fillRect(x - q * 0.15, y - q * 0.5, q * 0.3, q) }
+  }
   function drawMini() {
     if (!sheet) sheetOnce()
     const g = mg, S = size, yaw = player.yaw, k = S / 2 / RANGE, cx = S / 2, cy = S * 0.6
@@ -157,7 +167,7 @@ export function createMap(ctx) {
     const r = S * 0.032, pad = r * 1.6; drawDrop(g, X, Y, S * 0.036, S, S * 0.066)
     for (const a of ctx.actors.list) {
       if (a === player) continue
-      if (a.team === player.team) { if (a.alive) arrow(g, X(a.position.x, a.position.z), Y(a.position.x, a.position.z), yaw - a.yaw, r, BLUE); continue }
+      if (a.team === player.team) { if (a.alive && !a.down) arrow(g, X(a.position.x, a.position.z), Y(a.position.x, a.position.z), yaw - a.yaw, r, BLUE); continue }
       const e = visibleEnemy(a)
       if (!e) continue
       let x = X(e.x, e.z), y = Y(e.x, e.z)
@@ -166,6 +176,7 @@ export function createMap(ctx) {
       x = clamp(x, pad, S - pad); y = clamp(y, pad, S - pad)
       dot(g, x, y, out ? r * 0.62 : r * 0.82, RED, e.alpha * (out ? 0.8 : 1))
     }
+    drawNight(g, X, Y, S, pad)
     arrow(g, cx, cy, 0, r * 1.25, WHITE)
     // north on the rim
     const nx = sin, ny = -cos, half = S / 2 - S * 0.055, t = half / Math.max(Math.abs(nx), Math.abs(ny))

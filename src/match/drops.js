@@ -75,12 +75,12 @@ export function createDrops(ctx, m) {
   // ---- opening it ----
   function near(a) { const d = g.live; return !!d && d.state === 'landed' && a.alive && Math.hypot(a.position.x - d.ground.x, a.position.z - d.ground.z) < DROPS.reach && Math.abs(a.position.y - d.ground.y) < 1.3 }
   /** Said again and again by whoever is opening it, the player at every picture and bots at every thought. True while it is they who open it. */
-  function open(a) { if (!near(a) || a.climb) return false; asked.set(a, ctx.time.now); return !g.live.opener || g.live.opener === a }
+  function open(a) { if (!near(a) || a.climb || a.down) return false; asked.set(a, ctx.time.now); return !g.live.opener || g.live.opener === a }
   const holds = (a) => asked.has(a) && ctx.time.now - asked.get(a) < (a.isPlayer ? 0.12 : 0.6) && near(a)
 
   function hands(dt) {
     const d = g.live, now = ctx.time.now
-    if (near(player) && !player.climb && !m.targeting) {
+    if (near(player) && !player.climb && !player.down && !m.targeting && !m.night?.near(player)) { // The Long Night: not from the ground, and a friend who lies there comes first
       const other = d.opener && d.opener !== player
       if (!m.guns?.near(player)) {
         if (other) ctx.ui.prompt?.('', d.opener.team === player.team ? `${d.opener.name} is opening it` : 'They are opening it')

@@ -114,7 +114,7 @@ export function createCombat(ctx) {
     victim.health -= amount
     victim.lastHurtAt = ctx.time.now
     if (attacker && attacker !== victim) victim.damagedBy.set(attacker, (victim.damagedBy.get(attacker) || 0) + amount)
-    const killed = victim.health <= 0
+    const killed = victim.health <= 0 && !ctx.match?.catches?.(victim, attacker, info) // The Long Night: down, not dead
     events.emit('damage', { victim, attacker, amount, killed, weaponId: info.weaponId, part: info.part || 'torso', point: info.point || victim.eye(), dir: info.dir || new THREE.Vector3(0, 0, 1), distance: info.distance || 0 })
     if (killed) kill(victim, attacker, info)
   }

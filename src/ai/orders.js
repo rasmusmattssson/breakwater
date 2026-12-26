@@ -2,6 +2,7 @@ import { Vector3 } from 'three'
 import { WEAPONS } from '../shared/weaponData.js'
 import { rand, chance } from './config.js'
 import { profileOf } from './senses.js'
+import { createNightOrders } from './night.js'
 
 // Who goes where in the mode Hold. Every other second each team looks at the three places the way a player does on the screen (whose they are, who is
 // being pushed out) and at its own picture of where enemies probably are, and shares its soldiers out: enough to take a place, one or two to guard a
@@ -9,7 +10,7 @@ import { profileOf } from './senses.js'
 
 export function createOrders(ctx, tac, places, squads) {
   const P = places.list, { Y } = tac, player = () => ctx.actors.player
-  const active = () => ctx.match.hold || null
+  const active = () => ctx.match.hold || null, night = createNightOrders(ctx, tac, places, squads) // The Long Night has orders of its own
   const heat = (sq, p) => { let s = 0; for (const c of p.cells) s += sq.total[c]; return s }
   const reach = (b, p) => p.far[b.node >= 0 ? b.node : tac.nearest(b.a.position.x, b.a.position.y, b.a.position.z)] || 0
 
@@ -75,12 +76,13 @@ export function createOrders(ctx, tac, places, squads) {
   }
 
   function update(now) {
+    if (ctx.match.night) return night.update(now)
     if (sky) { runners(squads.blue, now); if (sky) runners(squads.red, now) }
     if (!active() || !P.length) return
     for (const sq of Object.values(squads)) { if (now < (sq.orderAt || 0)) continue; const S = sq.bots[0]?.S; sq.orderAt = now + rand(0.85, 1.15) * (S ? S.orders : 2); share(sq, now) }
   }
   /** At every spawn: does this one follow orders this time, and which place do they fancy? */
-  function enlist(b) { b.order = b.gun = b.errand = b.kit = b.wants = null; b.home = false; b.free = !chance(b.S.heed); b.fancy ??= [rand(-1, 1), rand(-1, 1), rand(-1, 1)]; if (active()) b.sq.orderAt = Math.min(b.sq.orderAt || 0, ctx.time.now + 0.05) }
+  function enlist(b) { b.order = b.gun = b.errand = b.kit = b.wants = null; b.home = false; b.free = !chance(b.S.heed); b.fancy ??= [rand(-1, 1), rand(-1, 1), rand(-1, 1)]; if (active()) b.sq.orderAt = Math.min(b.sq.orderAt || 0, ctx.time.now + 0.05); if (ctx.match?.night) night.enlist(b) }
   // ---- presents from the sky (match/drops.js) ----
   // A few of each team drop what they are doing and run for it. The first one there opens it, the others watch over them, and when that one falls the next takes over.
   // An errand is { d: the present, n: where to stand, first: the one who opens it, since, fresh }.
@@ -89,10 +91,10 @@ export function createOrders(ctx, tac, places, squads) {
   let sky = null // the present the two teams know about: { d, n, far, teams: { blue: { at, posts }, red } }
   const { events } = ctx, drops = () => ctx.match.drops
   events.on('drop:coming', ({ drop: d }) => {
-    const way = ways[d.place]; if (!way) { sky = null; return }
+    const way = ways[d.place]; if (!way || ctx.match.night) { sky = null; return } // in the Long Night a present is for the player
     const now = ctx.time.now, t = () => ({ at: now + rand(...RUN.notice), n: Math.round(rand(RUN.least, RUN.most)) }); sky = { d, n: way.n, far: way.far, posts: null, blue: t(), red: t() }
   })
-  const over = () => { sky = null; for (const sq of Object.values(squads)) for (const b of sq.bots) if (b.errand) { b.errand = null; b.home = true } }
+  const over = () => { sky = null; if (ctx.match.night) return; for (const sq of Object.values(squads)) for (const b of sq.bots) if (b.errand) { b.errand = null; b.home = true } }
   events.on('drop:gone', over); events.on('drop:taken', ({ actor, weaponId, drop }) => { const b = squads[actor.team].bots.find((o) => o.a === actor); over(); if (b) arm(b, weaponId, drop.rounds) })
   /** Where to wait and to stand guard: a few steps from it, with something at one's back, and with the present in sight. */
   function posts() {
@@ -122,6 +124,7 @@ export function createOrders(ctx, tac, places, squads) {
   const busy = (b) => !!b.errand
   /** Asked at every thought with nobody in sight. 0: go on as usual, 1: stand still here, 2: the errand has begun, moved or ended, choose a goal. */
   function work(b, now) {
+    if (ctx.match.night) return night.work(b, now)
     if (b.home) { b.home = false; return 2 }
     const e = b.errand; if (!e) return 0
     if (!sky || e.d !== sky.d || !fit(b)) { b.errand = null; return 2 }
@@ -147,5 +150,5 @@ export function createOrders(ctx, tac, places, squads) {
     const w = WEAPONS[id]; if (!w || !profileOf(id) || !b.a.alive) return
     b.a.ownGun = b.a.weaponId; b.kit = { id, mag: Math.min(w.mag, rounds), spare: Math.max(0, rounds - w.mag), own: b.a.weaponId, ownMag: b.mag, at: ctx.time.now, fired: 0 }; b.wants = id
   }
-  return { update, enlist, target, reach, active, heat, busy, work, arm, get sky() { return sky } }
+  return { update, enlist, target, reach, active, heat, busy, work, arm, night, get sky() { return sky } }
 }

@@ -18,6 +18,7 @@ import * as C from './carols.js'
 import * as K from './climbing.js'
 import * as S from './shipguns.js'
 import * as H from './hold.js'
+import { NIGHT_SOUNDS } from './night.js'
 import * as P from './glass.js'
 
 // Every sound in the game: name -> [recipe, loudness in dB, variants, options]. Loudness is the loudest 100 ms, weighted for the ear, at full
@@ -61,6 +62,7 @@ add('sleigh.bells', -12, 1, (d, k) => Z.gallop(d, k), { rate: 32000, late: true 
 add('gifts', -18, 1, Z.gifts, { late: true }); add('confetti', -15, 4, Z.confetti, { rate: 44100, late: true }); add('glassfall', -15, 2, Z.glassFall, { late: true }); add('glassburst', -9, 3, Z.glassBurst, { rate: 44100, late: true }); add('shipgun', -17, 1, Z.shipGun, { rate: 12000, late: true })
 add('sleighs', -37, 1, A.sleighs, { rate: 24000, late: true }); add('church', -35, 1, A.church, { rate: 16000, late: true }); add('horn', -33, 2, (d, k, v) => A.horn(d, k, v), { rate: 12000, late: true }); add('creak', -35, 4, (d, k, v) => A.creak(d, k, v), { rate: 24000, late: true }); add('clink', -38, 4, A.clink, { late: true })
 // the mode Hold, and the guns of the warship
+for (const [n, [level, f]] of Object.entries(NIGHT_SOUNDS)) add('night.' + n, level, 1, f, { rate: 32000 })
 add('hold.taken', -20, 1, H.taken, { rate: 32000 }); add('hold.theirs', -21, 1, H.theirs, { rate: 32000 }); add('hold.attacked', -23, 1, H.attacked, { rate: 32000 }); add('hold.clash', -27, 1, H.clash, { rate: 32000 }); add('hold.step', -31, 1, H.step, { rate: 32000 })
 add('guns.shot', -4, 2, (d, k) => S.cannon(d, k), { rate: 32000, late: true }); add('guns.thunder', -13, 1, (d, k) => S.cannonTail(d, k), { rate: 16000, late: true }); add('guns.fall', -10, 3, S.shellFall, { rate: 24000, late: true }); add('guns.turn', -17, 1, S.turret, { rate: 24000, late: true }); add('guns.horn', -17, 1, S.warning, { rate: 16000, late: true }); add('guns.loaded', -23, 1, S.loaded, { rate: 32000, late: true })
 // music. Bells need 32 kHz: the browser's simple resampling makes them rough below that

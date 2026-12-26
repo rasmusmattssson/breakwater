@@ -31,8 +31,9 @@ export default async (t) => {
         const all = kinds[kind], some = kind === 'edge' || kind === 'drop' ? all.filter((_, q) => q % Math.max(1, Math.floor(all.length / 44)) === 0) : all, res = { kind, all: all.length, n: 0, good: 0, bad: [], worst: 0 }
         for (let q = 0; q < some.length; q += bots.length) { // several bots at a time, each somewhere else
           const now = some.slice(q, q + bots.length).map(([i, j, l], w) => { const a = bots[w], p = N[i].p; g.actors.spawn(a, { position: new V(p.x, p.y + 0.02, p.z), yaw: 0 }); a.protectedUntil = 1e9; const b = g.ai.brains.get(a); b.thinkAt = 1e9; b.mode = 'test'; b.sprint = true; b.req.from = i; b.req.to = j; b.req.cells = null; b.req.lane = -1; b.req.aw = 0; b.reqAt = g.time.now; tac.request(b.req); return { b, i, j, l, there: 0 } })
+          // whoever comes off a zipline lands at speed, a little past the end of it
           const max = kind === 'ladder' ? 14 : kind === 'zip' ? 14 : 6; let t = 0
-          while (t < max && now.some((x) => !x.there)) { g.step(1 / 60, 1 / 60, false); t += 1 / 60; for (const x of now) { x.b.thinkAt = 1e9; const p = x.b.a.position, e = N[x.j].p; if (!x.there && Math.hypot(p.x - e.x, p.z - e.z) < 0.9 && Math.abs(p.y - e.y) < 0.5 && x.b.a.grounded) x.there = t } }
+          while (t < max && now.some((x) => !x.there)) { g.step(1 / 60, 1 / 60, false); t += 1 / 60; for (const x of now) { x.b.thinkAt = 1e9; const p = x.b.a.position, e = N[x.j].p; if (!x.there && Math.hypot(p.x - e.x, p.z - e.z) < (kind === 'zip' ? 1.5 : 0.9) && Math.abs(p.y - e.y) < 0.5 && x.b.a.grounded) x.there = t } }
           for (const x of now) { res.n++; if (x.there) { res.good++; res.worst = Math.max(res.worst, x.there) } else res.bad.push(`${N[x.i].p.toArray().map((v) => v.toFixed(1))} -> ${N[x.j].p.toArray().map((v) => v.toFixed(1))} ended ${x.b.a.position.toArray().map((v) => v.toFixed(1))}`); x.b.a.alive = false }
         }
         out.push(res)

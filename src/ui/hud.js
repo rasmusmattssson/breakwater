@@ -10,6 +10,7 @@ import { weaponName, sourceOf, TEAMS, MODE } from './names.js'
 import { createMap } from './map.js'
 import { createHoldHud } from './hold.js'
 import { createDropHud } from './drops.js'
+import { createNightHud } from './night.js'
 
 const HIT = { body: 1, head: 2, kill: 3, headkill: 4 }
 const FEED = 5, FEED_TIME = 6.5
@@ -40,7 +41,7 @@ export function createHud(ctx, root, deco) {
   const nades = Array.from({ length: 3 }, () => { const e = h(hud, 'nade off'); return { e, arrow: h(e, 'turn', '<i></i>'), pic: h(e, 'pic', weaponIcon('frag')) } })
 
   // --- names in the world ---
-  const names = h(hud, 'names'), plates = new Map(), places = createHoldHud(ctx, hud, names, { covered }), drops = createDropHud(ctx, hud, names, { covered, foeAt: places.foeAt })
+  const names = h(hud, 'names'), plates = new Map(), places = createHoldHud(ctx, hud, names, { covered }), drops = createDropHud(ctx, hud, names, { covered, foeAt: places.foeAt }), night = createNightHud(ctx, hud, names, { covered, play })
   // --- messages ---
   const feed = h(hud, 'feed'), call = h(hud, 'call'), medal = h(hud, 'medal'), pts = h(hud, 'pts'), ptsN = h(pts, 'n'), ptsL = h(pts, 'list'), hint = h(hud, 'hint off'), offer = h(hud, 'hint off')
   offer.style.top = '63%' // above the hint about ammunition, so that both can be read
@@ -179,7 +180,7 @@ export function createHud(ctx, root, deco) {
   }
   /** A name here (in units) would be cut off by the edge or lie on the map, score, feed, health or ammo. */
   function covered(x, y, W, H) {
-    if (places.over(x, y, W, H) || drops.over(x, y, W, H)) return true
+    if (places.over(x, y, W, H) || drops.over(x, y, W, H) || night.over(x, y, W, H)) return true
     if (offered && Math.abs(x - W / 2) < 150 && Math.abs(y - H * 0.65) < 44) return true
     if (x < 40 || x > W - 40 || y < 24 || y > H - 4) return true
     if (ctx.match.state === 'countdown' && y < 545 && Math.abs(x - W / 2) < 350) return true // the wreath
@@ -194,7 +195,7 @@ export function createHud(ctx, root, deco) {
     for (const a of ctx.actors.list) {
       if (a === player) continue
       let p = plates.get(a)
-      const want = on && a.alive && a.team === player.team // never the enemy: no names above them
+      const want = on && a.alive && a.team === player.team && !a.down && a !== night.mate // never the enemy: no names above them
       if (!want) { if (p) show(p.e, false); continue }
       if (!p) { const e = h(names, `np ${a.team} off`, `<b>${a.name}</b><i></i>`); plates.set(a, (p = { e })) }
       v.copy(a.position).y += (a.lying ? 1.8 - 1.2 * a.lieT : a.crouching ? 1.25 : 1.8) + 0.28
@@ -260,7 +261,7 @@ export function createHud(ctx, root, deco) {
   }
 
   function reset() {
-    places.reset(); drops.reset(); tw.clear(); calls.length = medals.length = thrown.length = 0; hit = 0; aim = null; reload = null; callT = 9
+    places.reset(); drops.reset(); night.reset(); tw.clear(); calls.length = medals.length = thrown.length = 0; hit = 0; aim = null; reload = null; callT = 9
     for (const r of rows) r.e.remove(); rows.length = 0
     for (const e of [hitEl, medal, pts, call]) e.style.opacity = 0
     for (const a of arcs) { a.t = 9; setStyle(a.e, 'opacity', '0') }
@@ -299,7 +300,7 @@ export function createHud(ctx, root, deco) {
       findAim(dt)
       crosshair(w, d, dt, alive && m.state === 'playing' && !aiming)
       weapon(w, d); streakTiles(); grenades(dt)
-      nameplates(live && !aiming); places.update(dt, u, live && !aiming); drops.update(dt, u, live && !aiming)
+      nameplates(live && !aiming); places.update(dt, u, live && !aiming); drops.update(dt, u, live && !aiming); night.update(dt, u, live && !aiming)
       for (const a of arcs) {
         if (a.t > 1.6) { setStyle(a.e, 'opacity', '0'); continue }
         a.t += dt
@@ -313,7 +314,7 @@ export function createHud(ctx, root, deco) {
       show(count, m.state === 'countdown')
       if (m.state === 'countdown') {
         const n = Math.max(1, Math.ceil(m.countdown))
-        setText(goal, `${MODE[m.modeId].start ? MODE[m.modeId].start + '. ' : ''}First to ${m.scoreLimit} ${MODE[m.modeId].unit} saves Christmas`)
+        setText(goal, m.night ? `${MODE.night.start}. Ten waves` : `${MODE[m.modeId].start ? MODE[m.modeId].start.replace('{third}', m.hold?.places[2]?.name.toLowerCase()) + '. ' : ''}First to ${m.scoreLimit} ${MODE[m.modeId].unit} saves Christmas`)
         if (n !== lastCount) { lastCount = n; setText(countN, n); play('countdown'); tw.run('count', 0.5, (p) => { countN.style.transform = `scale(${1 + 0.4 * (1 - easeOut(p))})` }) }
       } else lastCount = 0
 

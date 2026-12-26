@@ -1,9 +1,9 @@
 // Settings and match choices, kept in localStorage when the browser allows it.
 import { PRIMARIES } from '../shared/weaponData.js'
-import { MODES } from '../match/index.js'
+import { MODES, OFFERED } from '../match/index.js'
 const KEY = 'breakwater.v1'
 export const LIMITS = { sensitivity: [0.2, 4], fov: [50, 78], volume: [0, 1] }
-const CHOICES = { quality: ['auto', 'low', 'medium', 'high'], difficulty: ['recruit', 'regular', 'veteran'], mode: Object.keys(MODES), primary: PRIMARIES }
+const CHOICES = { quality: ['auto', 'low', 'medium', 'high'], difficulty: ['recruit', 'regular', 'veteran'], mode: OFFERED, primary: PRIMARIES }
 
 export function loadSettings(ctx) {
   // every mode has limits of its own. The old scoreLimit and timeLimit from before there were two modes are left alone

@@ -133,7 +133,7 @@ export function createPost(ctx) {
       const player = ctx.actors.player
       post.hurt = THREE.MathUtils.damp(post.hurt, 0, 4, dt); post.flash = THREE.MathUtils.damp(post.flash, 0, 6, dt)
       u.time.value = ctx.time.now % 10; u.hurt.value = post.hurt; u.flash.value = post.flash
-      const low = player && ctx.match?.state === 'playing' ? THREE.MathUtils.clamp(1 - player.health / 55, 0, 1) : 0
+      const low = player && ctx.match?.state === 'playing' && !ctx.match.night?.mate ? THREE.MathUtils.clamp(1 - player.health / 55, 0, 1) : 0
       u.low.value = THREE.MathUtils.damp(u.low.value, low, 6, dt)
       const wipe = renderer.autoClear, game = scene === ctx.scene; renderer.autoClear = true
       if (game) drawMirrors(camera)

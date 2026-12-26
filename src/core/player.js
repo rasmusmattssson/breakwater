@@ -64,7 +64,7 @@ export function createPlayer(ctx) {
     arms?.update(dt)
   }
   function move(dt) {
-    if (!actor.alive) return deathCam(dt)
+    if (!actor.alive) return ctx.match?.night?.watch?.(dt, camera) || deathCam(dt) // The Long Night: whoever is out follows a friend
     const can = p.canAct && input.active
     const look = actor.alive && input.active && !ctx.paused && ctx.match?.state !== 'menu'
     if (look) {
@@ -171,7 +171,7 @@ export function createPlayer(ctx) {
   function startClimb(can, mz) {
     if (actor.climb || !can || actor.lying) return false
     const line = climb.lineNear(actor)
-    if (line && climb.freeLine(line)) {
+    if (line && climb.freeLine(line) && !ctx.match?.night?.near(actor)) { // a friend who is down comes before the zipline: both are on X
       if (input.pressed('interact')) { climb.takeLine(actor, line); face(line.yaw, 0.2, 0.55); return true }
       ctx.ui?.prompt?.('X', 'Zipline')
     }

@@ -49,12 +49,16 @@ I've only tried it in Chrome on an M4 MacBook Pro, where it runs at about 60 fps
     <td><img src="docs/marksman.jpg" alt="A marksman in white camouflage"><br>If you spot a glint in the woods, it's already too late.</td>
   </tr>
   <tr>
+    <td><img src="docs/helping.jpg" alt="Helping a fallen friend up in the warehouse"><br>The Long Night: four of you against ten waves. If a friend goes down, you can get them back up.</td>
+    <td><img src="docs/king.jpg" alt="A nutcracker with a crown and a machine gun marching past a cocoa stall"><br>The Nutcracker King. He comes last.</td>
+  </tr>
+  <tr>
     <td><img src="docs/mess.jpg" alt="The ship's mess with Christmas dinner on the table"><br>Someone left Christmas dinner on the table.</td>
     <td><img src="docs/santa.jpg" alt="Santa at the reins of the sleigh with the squad behind him"><br>The opening film. Santa drives, it doesn't go well.</td>
   </tr>
 </table>
 
-- Two modes: Team Deathmatch, and Hold, where you keep three places for points. The third one is either the gate in the woods or the village square
+- Three modes. Team Deathmatch, Hold, where you keep three places for points, and The Long Night, where you and three friends guard Santa's presents until the sun comes up
 - Eight guns, with sights, silencers and bigger magazines to choose from, plus two silly ones that only come in presents
 - Windows break, and hiding behind thin wood won't save you
 - Get five kills in a row and Santa flies over to drop exploding presents on a spot you pick
@@ -72,7 +76,7 @@ I've only tried it in Chrome on an M4 MacBook Pro, where it runs at about 60 fps
 | <kbd>Z</kbd> | Lie down and crawl, or dive if you're sprinting |
 | <kbd>R</kbd> / <kbd>Q</kbd> | Reload / swap weapon |
 | <kbd>G</kbd> / <kbd>V</kbd> | Grenade / knife |
-| <kbd>X</kbd> | Grab a zipline, use the ship's guns |
+| <kbd>X</kbd> | Grab a zipline, open a present, help a friend up, use the ship's guns |
 | <kbd>3</kbd> <kbd>4</kbd> <kbd>5</kbd> | Killstreaks |
 
 ## How it got here
@@ -89,10 +93,6 @@ I wanted to see how far I could get with [Claude Code](https://claude.com/claude
 Then Blender joined in. Nobody models by hand here: the soldiers, guns, trees and reindeer come out of the Python scripts in [`blender/`](blender). And by then it was nearly Christmas, so the port got snow, the containers turned into presents and the enemies got Santa hats.
 
 There's still not a single sound file in the repo. Every shot, footstep and sleigh bell is made in the browser when you play.
-
-## Next up
-
-- The Long Night: you and three friends against ten waves
 
 ## Thanks to
 
